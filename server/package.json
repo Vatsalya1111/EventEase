@@ -1,0 +1,39 @@
+{
+  "name": "eventease-ai-server",
+  "version": "1.0.0",
+  "description": "Backend API for EventEase AI — Smart College Event Management System",
+  "main": "src/server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node scripts/seed.js",
+    "test": "vitest run --reporter=verbose"
+  },
+  "keywords": [
+    "event-management",
+    "mern",
+    "express",
+    "mongoose",
+    "gemini-ai"
+  ],
+  "author": "EventEase Team",
+  "license": "ISC",
+  "dependencies": {
+    "@google/genai": "^2.29.1",
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "eventease-ai": "file:..",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.9.5"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^10.1.3",
+    "supertest": "^7.0.0",
+    "vitest": "^3.0.5"
+  }
+}

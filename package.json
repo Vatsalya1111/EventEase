@@ -1,0 +1,26 @@
+{
+  "name": "eventease-ai",
+  "version": "1.0.0",
+  "description": "EventEase AI — Smart College Event Management System",
+  "private": true,
+  "scripts": {
+    "install:server": "npm --prefix server install",
+    "install:client": "npm --prefix client install",
+    "install:all": "npm run install:server && npm run install:client",
+    "server": "npm --prefix server run dev",
+    "client": "npm --prefix client run dev",
+    "seed": "npm --prefix server run seed",
+    "test:server": "npm --prefix server test",
+    "build:client": "npm --prefix client run build"
+  },
+  "keywords": [
+    "eventease",
+    "college-event-management",
+    "mern",
+    "react",
+    "express",
+    "mongodb"
+  ],
+  "author": "EventEase AI Team",
+  "license": "ISC"
+}
