@@ -79,7 +79,7 @@ export const AdminRegistrationsPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [selectedEventId, searchTerm, statusFilter, toast]);
+  }, [selectedEventId, searchTerm, statusFilter]);
 
   useEffect(() => {
     loadRegistrations();

@@ -1,6 +1,57 @@
 import { GoogleGenAI } from '@google/genai';
 import { config } from '../config/env.js';
 
+const MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-3.8-flash'];
+const REQUEST_TIMEOUT_MS = 15000;
+
+const withTimeout = (promise, ms) =>
+  Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      setTimeout(() => {
+        const err = new Error('AI request timed out');
+        err.statusCode = 503;
+        reject(err);
+      }, ms);
+    }),
+  ]);
+
+const isUnavailableError = (error) => {
+  const msg = error?.message || '';
+  return (
+    error?.status === 503 ||
+    error?.statusCode === 503 ||
+    msg.includes('503') ||
+    msg.includes('UNAVAILABLE') ||
+    msg.includes('high demand') ||
+    msg.includes('timed out')
+  );
+};
+
+const generateWithFallback = async (aiClient, prompt) => {
+  let lastError;
+
+  for (const model of MODELS) {
+    try {
+      const response = await withTimeout(
+        aiClient.models.generateContent({
+          model,
+          contents: prompt,
+        }),
+        REQUEST_TIMEOUT_MS
+      );
+      return response;
+    } catch (error) {
+      lastError = error;
+      if (!isUnavailableError(error)) {
+        throw error;
+      }
+    }
+  }
+
+  throw lastError;
+};
+
 export const generateEventDescription = async ({
   title,
   category,
@@ -45,11 +96,7 @@ Requirements:
   try {
     const aiClient = new GoogleGenAI({ apiKey: config.GEMINI_API_KEY });
     
-    // Primary model: gemini-3.8-flash
-    const response = await aiClient.models.generateContent({
-      model: 'gemini-3.8-flash',
-      contents: prompt,
-    });
+    const response = await generateWithFallback(aiClient, prompt);
 
     const generatedText = response?.text;
 
@@ -63,7 +110,15 @@ Requirements:
 
     // Provide friendly, actionable diagnostics
     if (error.message?.includes('API_KEY_INVALID') || error.message?.includes('API key not valid')) {
+      if (isUnavailableError(error)) {
       const err = new Error(
+        'Gemini AI models are temporarily experiencing high demand. Please try again in a few moments.'
+      );
+      err.statusCode = 503;
+      throw err;
+    }
+
+    const err = new Error(
         'The configured Gemini API key is invalid or expired. Please check GEMINI_API_KEY in server/.env.'
       );
       err.statusCode = 401;
@@ -71,10 +126,26 @@ Requirements:
     }
 
     if (error.message?.includes('RESOURCE_EXHAUSTED') || error.message?.includes('quota')) {
+      if (isUnavailableError(error)) {
       const err = new Error(
+        'Gemini AI models are temporarily experiencing high demand. Please try again in a few moments.'
+      );
+      err.statusCode = 503;
+      throw err;
+    }
+
+    const err = new Error(
         'Gemini API rate limit or quota exceeded. Please wait a minute and retry, or check your API quota.'
       );
       err.statusCode = 429;
+      throw err;
+    }
+
+    if (isUnavailableError(error)) {
+      const err = new Error(
+        'Gemini AI models are temporarily experiencing high demand. Please try again in a few moments.'
+      );
+      err.statusCode = 503;
       throw err;
     }
 

@@ -1,4 +1,82 @@
 import React, { useEffect, useState, useCallback } from 'react';
+
+const formatInline = (text) => {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, i) =>
+    part.startsWith('**') && part.endsWith('**') ? (
+      <strong key={i} style={{ color: 'var(--color-text-primary)', fontWeight: 600 }}>
+        {part.slice(2, -2)}
+      </strong>
+    ) : (
+      part
+    )
+  );
+};
+
+const renderDescription = (text) => {
+  if (!text) return null;
+  const lines = text.split('\n');
+  const elements = [];
+  let listItems = [];
+
+  const flushList = (key) => {
+    if (listItems.length > 0) {
+      elements.push(
+        <ul key={`ul-${key}`} style={{ paddingLeft: '1.5rem', marginBottom: '1rem' }}>
+          {listItems}
+        </ul>
+      );
+      listItems = [];
+    }
+  };
+
+  lines.forEach((rawLine, idx) => {
+    const line = rawLine.trim();
+    if (!line) {
+      flushList(idx);
+      return;
+    }
+
+    if (line.startsWith('### ')) {
+      flushList(idx);
+      elements.push(
+        <h4 key={idx} style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--color-text-primary)', margin: '1.25rem 0 0.5rem' }}>
+          {formatInline(line.slice(4))}
+        </h4>
+      );
+    } else if (line.startsWith('## ')) {
+      flushList(idx);
+      elements.push(
+        <h3 key={idx} style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--color-text-primary)', margin: '1.5rem 0 0.6rem' }}>
+          {formatInline(line.slice(3))}
+        </h3>
+      );
+    } else if (line.startsWith('# ')) {
+      flushList(idx);
+      elements.push(
+        <h2 key={idx} style={{ fontSize: '1.3rem', fontWeight: 700, color: 'var(--color-text-primary)', margin: '0.5rem 0 0.75rem' }}>
+          {formatInline(line.slice(2))}
+        </h2>
+      );
+    } else if (line.startsWith('* ') || line.startsWith('- ')) {
+      listItems.push(
+        <li key={idx} style={{ marginBottom: '0.4rem' }}>
+          {formatInline(line.slice(2))}
+        </li>
+      );
+    } else {
+      flushList(idx);
+      elements.push(
+        <p key={idx} style={{ marginBottom: '0.9rem' }}>
+          {formatInline(line)}
+        </p>
+      );
+    }
+  });
+
+  flushList('end');
+  return elements;
+};
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { eventsApi, registrationsApi } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -253,10 +331,9 @@ export const EventDetailsPage = () => {
                 fontSize: '1rem',
                 lineHeight: '1.8',
                 color: 'var(--color-text-secondary)',
-                whiteSpace: 'pre-line',
               }}
             >
-              {event.description}
+              {renderDescription(event.description)}
             </div>
           </div>
         </div>

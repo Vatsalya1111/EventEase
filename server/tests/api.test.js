@@ -4,6 +4,7 @@ import { createApp } from '../src/app.js';
 import { User } from '../src/models/User.js';
 import { Event } from '../src/models/Event.js';
 import { Registration } from '../src/models/Registration.js';
+import { config } from '../src/config/env.js';
 import bcrypt from 'bcryptjs';
 
 const app = createApp();
@@ -381,18 +382,24 @@ describe('EventEase AI API Automated Test Suite', () => {
 
   // 14. AI missing-key behavior
   it('14. POST /api/ai/generate-description should return helpful error if API key is unconfigured', async () => {
-    // When GEMINI_API_KEY is not set or empty, service returns 503 with configuration message
-    const res = await request(app)
-      .post('/api/ai/generate-description')
-      .set('Authorization', `Bearer ${adminToken}`)
-      .send({
-        title: 'Hackathon 2026',
-        category: 'Hackathon',
-      });
+    const originalKey = config.GEMINI_API_KEY;
+    config.GEMINI_API_KEY = '';
 
-    // If key is empty in test environment, status is 503
-    expect([502, 503]).toContain(res.status);
-    expect(res.body.message).toMatch(/Gemini API key|configured/i);
+    try {
+      // When GEMINI_API_KEY is not set or empty, service returns 503 with configuration message
+      const res = await request(app)
+        .post('/api/ai/generate-description')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          title: 'Hackathon 2026',
+          category: 'Hackathon',
+        });
+
+      expect([502, 503]).toContain(res.status);
+      expect(res.body.message).toMatch(/Gemini API key|configured/i);
+    } finally {
+      config.GEMINI_API_KEY = originalKey;
+    }
   });
 
   // 15. Validation and error responses
